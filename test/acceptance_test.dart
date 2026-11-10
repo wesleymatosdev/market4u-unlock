@@ -221,11 +221,15 @@ void main() {
       expect(find.text('Connecting…'), findsOneWidget);
       await tester.pump(const Duration(milliseconds: 1200));
       expect(find.text('Unlocking…'), findsOneWidget);
+      // Success must be skipped: straight from busy into the PWNED sweep,
+      // no green OPEN ✓ stop on the button.
       await tester.pump(const Duration(milliseconds: 1000));
-      expect(find.text('OPEN ✓'), findsOneWidget);
+      expect(find.text('OPEN ✓'), findsNothing);
+      expect(find.text('Unlocking…'), findsOneWidget);
       // Run the remaining failure step + exit delay; result animations settle.
       await tester.pump(const Duration(milliseconds: 3600));
       await tester.pumpAndSettle();
+      expect(find.text('RETRY'), findsOneWidget);
     },
   );
 

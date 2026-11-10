@@ -238,8 +238,8 @@ class _UnlockScreenState extends State<UnlockScreen> {
       await Future.delayed(const Duration(milliseconds: 300));
       await found.disconnect();
 
-      _setPhase(UnlockPhase.success, 'Door open');
-      // Liquid wave sweep to the result screen; back to idle when dismissed.
+      // Straight from the yellow busy state into the liquid sweep — no
+      // green OPEN stop on this screen; back to idle when PWNED dismisses.
       if (mounted) {
         await Navigator.of(context).push(
           MotionTransition.liquidSwipe(page: const PwnedScreen()),
@@ -602,10 +602,9 @@ class _AnimationPreviewScreenState extends State<AnimationPreviewScreen> {
     await Future<void>.delayed(const Duration(milliseconds: 400));
     for (final (phase, duration) in _steps) {
       if (!mounted) return;
-      setState(() => _phase = phase);
       if (phase == UnlockPhase.success) {
-        // Demo the real unlock ending: liquid sweep to PWNED and back.
-        await Future<void>.delayed(const Duration(milliseconds: 700));
+        // Sweep straight from the busy state into PWNED — no green OPEN
+        // stop on the button, matching the real unlock flow.
         if (mounted && Navigator.of(context).canPop()) {
           await Navigator.of(context).push(
             MotionTransition.liquidSwipe(page: const PwnedScreen()),
@@ -615,6 +614,7 @@ class _AnimationPreviewScreenState extends State<AnimationPreviewScreen> {
         }
         continue;
       }
+      setState(() => _phase = phase);
       await Future<void>.delayed(duration);
     }
     if (!mounted) return;
