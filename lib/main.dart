@@ -232,6 +232,7 @@ class _UnlockScreenState extends State<UnlockScreen> {
   Future<void> _openSettings() async {
     final prefs = await SharedPreferences.getInstance();
     final shape = prefs.getString('shape') ?? 'auto';
+    if (!mounted) return;
     final result = await Navigator.of(context).push<Map<String, String>>(
       MaterialPageRoute(
         builder:
