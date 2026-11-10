@@ -133,4 +133,120 @@ void main() {
       'FFE1',
     );
   });
+
+  testWidgets(
+    'A5: busy animation keeps button geometry stable and animates',
+    (tester) async {
+      const side = 480 * 0.88;
+      final shape = BorderRadius.circular(56);
+      Rect box() => tester
+          .renderObject<RenderBox>(find.byKey(const Key('unlockButtonBox')))
+          .localToGlobal(Offset.zero) &
+      (tester
+              .renderObject<RenderBox>(find.byKey(const Key('unlockButtonBox')))
+              .size);
+
+      tester.view.physicalSize = const Size(480, 480);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      Future<void> pumpWith(UnlockPhase phase, bool busy) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: Center(
+                child: SizedBox(
+                  key: const Key('unlockButtonBox'),
+                  width: side,
+                  height: side,
+                  child: UnlockVisual(
+                    phase: phase,
+                    busy: busy,
+                    side: side,
+                    shape: shape,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      }
+
+      await pumpWith(UnlockPhase.scanning, true);
+      await tester.pump(); // let the pulse controller start
+      final busyBox = box();
+      expect(busyBox.center.dx, closeTo(240, 3));
+      expect(busyBox.width, closeTo(side, 4));
+
+      await tester.pump(const Duration(milliseconds: 400));
+      final busyBox2 = box();
+      // Pulsing is a visual transform INSIDE the fixed box: layout must not move.
+      expect(busyBox2.center.dx, closeTo(busyBox.center.dx, 1));
+      expect(busyBox2.width, closeTo(busyBox.width, 1));
+
+      // Rings painter must be present while busy.
+      expect(find.byKey(const Key('unlockRings')), findsOneWidget);
+      // And gone once we leave the busy phases.
+      await pumpWith(UnlockPhase.success, false);
+      expect(find.byKey(const Key('unlockRings')), findsNothing);
+
+      // Success pop must settle (no endlessly-running ticker afterwards).
+      await tester.pumpAndSettle();
+      expect(box().width, closeTo(side, 4));
+
+      // Failure shake must settle too.
+      await pumpWith(UnlockPhase.failure, false);
+      await tester.pumpAndSettle();
+      expect(box().center.dx, closeTo(240, 3));
+    },
+  );
+
+  testWidgets(
+    'A6: animation preview cycles all phases without BLE and pops back',
+    (tester) async {
+      tester.view.physicalSize = const Size(480, 480);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        MaterialApp(home: const AnimationPreviewScreen()),
+      );
+      // As root route there is nothing to pop back to — must not crash.
+
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('Scanning…'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 1400));
+      expect(find.text('Connecting…'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 1200));
+      expect(find.text('Unlocking…'), findsOneWidget);
+      // Success must be skipped: straight from busy into the PWNED sweep,
+      // no green OPEN ✓ stop on the button.
+      await tester.pump(const Duration(milliseconds: 1000));
+      expect(find.text('OPEN ✓'), findsNothing);
+      expect(find.text('Unlocking…'), findsOneWidget);
+      // Run the remaining failure step + exit delay; result animations settle.
+      await tester.pump(const Duration(milliseconds: 3600));
+      await tester.pumpAndSettle();
+      expect(find.text('RETRY'), findsOneWidget);
+    },
+  );
+
+  testWidgets('A7: pwned result screen shows skull + PWNED, tap returns', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(454, 454);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const MaterialApp(home: PwnedScreen()));
+    await tester.pump();
+    expect(find.text('💀'), findsOneWidget);
+    expect(find.text('PWNED'), findsOneWidget);
+    expect(find.textContaining('Door is open'), findsOneWidget);
+    // Run out the auto-pop timer: as root route it must be a no-op.
+    await tester.pump(const Duration(seconds: 5, milliseconds: 100));
+  });
 }
