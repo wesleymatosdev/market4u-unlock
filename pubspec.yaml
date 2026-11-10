@@ -37,6 +37,7 @@ dependencies:
   flutter_blue_plus: ^2.3.15
   shared_preferences: ^2.5.6
   permission_handler: ^13.0.2
+  flutter_motion_kit: ^1.0.4
 
 dev_dependencies:
   flutter_test:
