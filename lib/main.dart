@@ -290,13 +290,10 @@ class _UnlockScreenState extends State<UnlockScreen> {
                       child: Center(
                         child:
                             _busy
-                                ? const SizedBox(
-                                  width: 32,
-                                  height: 32,
-                                  child: CircularProgressIndicator(
-                                    color: Colors.white,
-                                    strokeWidth: 3,
-                                  ),
+                                ? SizedBox(
+                                  width: side * 0.62,
+                                  height: side * 0.62,
+                                  child: Image.asset('assets/canopy_growth.webp'),
                                 )
                                 : Text(
                                   _phase == UnlockPhase.success
