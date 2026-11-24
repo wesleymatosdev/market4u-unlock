@@ -9,6 +9,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 const String kDefaultDeviceName = 'market4u';
 const String kDefaultPayload = '30000';
 
+/// Brand palette — wmatos.dev (site css `:root`, approved values only).
+const Color kBrandBg0 = Color(0xFF000000);
+const Color kBrandBg1 = Color(0xFF181818);
+const Color kBrandBg4 = Color(0xFF313131);
+const Color kBrandTextBody = Color(0xB8FFFFFF); // rgba(255,255,255,0.72)
+const Color kBrandTextMute = Color(0x7AFFFFFF); // rgba(255,255,255,0.48)
+
 /// Normalizes a flutter_blue_plus UUID to its short form for 16-bit UUID
 /// matching: "ffe0" and "0000ffe0-0000-1000-8000-00805f9b34fb" both -> "FFE0".
 String shortUuid(Guid u) =>
@@ -29,10 +36,13 @@ class M4UApp extends StatelessWidget {
       title: 'M4U Unlock',
       debugShowCheckedModeBanner: false,
       theme: ThemeData.dark(useMaterial3: true).copyWith(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: Colors.deepPurple,
-          brightness: Brightness.dark,
+        colorScheme: const ColorScheme.dark(
+          primary: Colors.white,
+          onPrimary: kBrandBg0,
+          surface: kBrandBg1,
+          onSurface: Colors.white,
         ),
+        scaffoldBackgroundColor: kBrandBg0,
       ),
       home: const UnlockScreen(),
     );
@@ -261,9 +271,10 @@ class _UnlockScreenState extends State<UnlockScreen> {
       UnlockPhase.failure => Colors.redAccent,
       UnlockPhase.scanning ||
       UnlockPhase.connecting ||
-      UnlockPhase.writing => Colors.amber,
-      _ => Colors.deepPurple,
+      UnlockPhase.writing => kBrandBg4,
+      _ => Colors.white,
     };
+    final onAccent = _phase == UnlockPhase.idle ? Colors.black : Colors.white;
     final shape = _isRound ? BorderRadius.circular(side) : BorderRadius.circular(56);
 
     return Scaffold(
@@ -304,7 +315,7 @@ class _UnlockScreenState extends State<UnlockScreen> {
                                       : 'UNLOCK',
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
-                                    color: Colors.white,
+                                    color: onAccent,
                                     fontSize: side * 0.16,
                                     fontWeight: FontWeight.bold,
                                   ),
@@ -319,7 +330,7 @@ class _UnlockScreenState extends State<UnlockScreen> {
                   textAlign: TextAlign.center,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 11, color: Colors.white70),
+                  style: const TextStyle(fontSize: 11, color: kBrandTextBody),
                 ),
               ],
             ),
@@ -332,7 +343,7 @@ class _UnlockScreenState extends State<UnlockScreen> {
                   icon: const Icon(
                     Icons.settings,
                     size: 20,
-                    color: Colors.white38,
+                    color: kBrandTextMute,
                   ),
                   onPressed: _openSettings,
                 ),
